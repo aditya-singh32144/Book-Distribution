@@ -1,0 +1,569 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures:
+    //
+    // Collection: centres
+    // Document ID: {centreId}
+    // Fields:
+    //   - name: string (required, 1..120 chars)
+    //   - code: string (required, 2..20 chars)
+    //   - createdAt: timestamp (required, immutable)
+    //
+    // Collection: users
+    // Document ID: {uid}
+    // Fields:
+    //   - name: string (required, 1..100 chars)
+    //   - phone: string (required, 5..25 chars)
+    //   - role: string (required, 'devotee' | 'teamLeader' | 'admin')
+    //   - centreId: string (required, 1..64 chars, immutable)
+    //   - teamId: string | null (optional/nullable, 1..64 chars)
+    //   - photoUrl: string | null (optional/nullable, http/https URL, <= 1000 chars)
+    //   - active: bool (required)
+    //   - createdAt: timestamp (required, immutable)
+    //
+    // Collection: catalog
+    // Document ID: {bookId}
+    // Fields:
+    //   - centreId: string (required, 1..64 chars, immutable)
+    //   - category: string (required, 'mahaBig' | 'big' | 'medium' | 'small')
+    //   - titleEn: string (required, 1..150 chars)
+    //   - titleHi: string (required, 0..150 chars)
+    //   - language: string (required, 'en' | 'hi' | 'none')
+    //   - booksPerUnit: int (required, 1..1000)
+    //   - code: string (required, 1..30 chars)
+    //   - sortOrder: int (required, 0..100000)
+    //   - active: bool (required)
+    //
+    // Collection: stock
+    // Document ID: {bookId}
+    // Fields:
+    //   - centreId: string (required, 1..64 chars, immutable)
+    //   - total: int (required, 0..1000000)
+    //   - issued: int (required, 0..1000000)
+    //   - available: int (required, 0..1000000)
+    //   - lowThreshold: int (required, 0..1000000)
+    //
+    // Collection: stockMovements
+    // Document ID: {id} (append-only)
+    // Fields:
+    //   - centreId: string (required, 1..64 chars, immutable)
+    //   - bookId: string (required, 1..64 chars)
+    //   - type: string (required, 'receive' | 'issue' | 'return' | 'adjust')
+    //   - qty: int (required, non-zero; positive for receive/issue/return)
+    //   - devoteeId: string | null (optional/nullable, 1..64 chars)
+    //   - byUid: string (required, == request.auth.uid)
+    //   - note: string (required, 0..500 chars)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: issues
+    // Document ID: {id}
+    // Fields:
+    //   - centreId: string (required, 1..64 chars, immutable)
+    //   - devoteeId: string (required, 1..64 chars, immutable)
+    //   - bookId: string (required, 1..64 chars, immutable)
+    //   - qtyIssued: int (required, 1..100000)
+    //   - qtyReturned: int (required, 0..100000)
+    //   - qtySold: int (required, 0..100000)
+    //   - status: string (required, 'open' | 'closed')
+    //   - createdAt: timestamp (required, immutable)
+    //
+    // Collection: entries
+    // Document ID: {id}
+    // Fields:
+    //   - centreId: string (required, 1..64 chars, immutable)
+    //   - devoteeId: string (required, 1..64 chars, immutable)
+    //   - devoteeName: string (required, 1..100 chars)
+    //   - bookId: string (required, 1..64 chars)
+    //   - category: string (required, 'mahaBig' | 'big' | 'medium' | 'small')
+    //   - qty: int (required, 1..10000)
+    //   - books: int (required, 1..100000)
+    //   - location: string (required, 0..200 chars)
+    //   - dateKey: string (required, YYYY-MM-DD)
+    //   - createdAt: timestamp (required, immutable)
+    //   - editedByAdmin: bool (required)
+    //   - status: string (required, 'valid' | 'rejected')
+    //   - rejectReason: string | null (optional/nullable, 0..500 chars)
+    //
+    // Collection: dailyStats
+    // Document ID: {dateKey}_{uid}
+    // Fields:
+    //   - centreId: string (required, 1..64 chars, immutable)
+    //   - devoteeId: string (required, 1..64 chars, immutable)
+    //   - devoteeName: string (required, 1..100 chars)
+    //   - dateKey: string (required, YYYY-MM-DD, immutable)
+    //   - books: int (required, 0..1000000)
+    //   - sb: int (required, 0..1000000)
+    //   - kb: int (required, 0..1000000)
+    //   - bg: int (required, 0..1000000)
+    //   - maha: int (required, 0..1000000)
+    //   - big: int (required, 0..1000000)
+    //   - medium: int (required, 0..1000000)
+    //   - small: int (required, 0..1000000)
+    //
+    // Collections: announcements, marathons, auditLogs
+    //   - Scoped by centreId (admin-only writes, same-centre active user reads)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function validString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalNullableString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is string &&
+              data[field].size() >= minLen &&
+              data[field].size() <= maxLen);
+    }
+
+    function isValidUrl(url) {
+      return url is string &&
+             url.size() <= 1000 &&
+             (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    function isValidOptionalNullableUrl(data, field) {
+      return !(field in data) ||
+             data[field] == null ||
+             isValidUrl(data[field]);
+    }
+
+    function isValidDateKey(dateKey) {
+      return dateKey is string && dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isNonNegInt(val, maxVal) {
+      return val is int && val >= 0 && val <= maxVal;
+    }
+
+    function isPosInt(val, maxVal) {
+      return val is int && val > 0 && val <= maxVal;
+    }
+
+    // ===============================================================
+    // Role & Centre Membership Helpers
+    // ===============================================================
+
+    function callerUserPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function callerExists() {
+      return isAuthenticated() && exists(callerUserPath());
+    }
+
+    function callerData() {
+      return get(callerUserPath()).data;
+    }
+
+    function isActiveUser() {
+      return callerExists() && callerData().active == true;
+    }
+
+    function isSameCentreActiveUser(centreId) {
+      return isActiveUser() && callerData().centreId == centreId;
+    }
+
+    function isSameCentreAdmin(centreId) {
+      return isSameCentreActiveUser(centreId) && callerData().role == 'admin';
+    }
+
+    function isSameCentreTeamLeader(centreId) {
+      return isSameCentreActiveUser(centreId) && callerData().role == 'teamLeader';
+    }
+
+    function isSameTeamAsDevotee(devoteeId) {
+      let devoteePath = /databases/$(database)/documents/users/$(devoteeId);
+      return callerData().teamId != null &&
+             exists(devoteePath) &&
+             get(devoteePath).data.centreId == callerData().centreId &&
+             get(devoteePath).data.teamId == callerData().teamId;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidCentre(data) {
+      return hasRequiredFields(['name', 'code', 'createdAt']) &&
+             hasOnlyAllowedFields(['name', 'code', 'createdAt']) &&
+             validString(data.name, 1, 120) &&
+             validString(data.code, 2, 20) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidUser(data) {
+      return hasRequiredFields(['name', 'phone', 'role', 'centreId', 'active', 'createdAt']) &&
+             hasOnlyAllowedFields(['name', 'phone', 'role', 'centreId', 'teamId', 'photoUrl', 'active', 'createdAt']) &&
+             validString(data.name, 1, 100) &&
+             validString(data.phone, 5, 25) &&
+             data.role in ['devotee', 'teamLeader', 'admin'] &&
+             validString(data.centreId, 1, 64) &&
+             isValidOptionalNullableString(data, 'teamId', 1, 64) &&
+             isValidOptionalNullableUrl(data, 'photoUrl') &&
+             data.active is bool &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidCatalog(data) {
+      return hasRequiredFields(['centreId', 'category', 'titleEn', 'titleHi', 'language', 'booksPerUnit', 'code', 'sortOrder', 'active']) &&
+             hasOnlyAllowedFields(['centreId', 'category', 'titleEn', 'titleHi', 'language', 'booksPerUnit', 'code', 'sortOrder', 'active']) &&
+             validString(data.centreId, 1, 64) &&
+             data.category in ['mahaBig', 'big', 'medium', 'small'] &&
+             validString(data.titleEn, 1, 150) &&
+             validString(data.titleHi, 0, 150) &&
+             data.language in ['en', 'hi', 'none'] &&
+             isPosInt(data.booksPerUnit, 1000) &&
+             validString(data.code, 1, 30) &&
+             isNonNegInt(data.sortOrder, 100000) &&
+             data.active is bool;
+    }
+
+    function isValidStock(data) {
+      return hasRequiredFields(['centreId', 'total', 'issued', 'available', 'lowThreshold']) &&
+             hasOnlyAllowedFields(['centreId', 'total', 'issued', 'available', 'lowThreshold']) &&
+             validString(data.centreId, 1, 64) &&
+             isNonNegInt(data.total, 1000000) &&
+             isNonNegInt(data.issued, 1000000) &&
+             isNonNegInt(data.available, 1000000) &&
+             isNonNegInt(data.lowThreshold, 1000000);
+    }
+
+    function isValidStockMovement(data) {
+      return hasRequiredFields(['centreId', 'bookId', 'type', 'qty', 'byUid', 'note', 'createdAt']) &&
+             hasOnlyAllowedFields(['centreId', 'bookId', 'type', 'qty', 'devoteeId', 'byUid', 'note', 'createdAt']) &&
+             validString(data.centreId, 1, 64) &&
+             validString(data.bookId, 1, 64) &&
+             data.type in ['receive', 'issue', 'return', 'adjust'] &&
+             data.qty is int &&
+             data.qty >= -1000000 &&
+             data.qty <= 1000000 &&
+             (data.type == 'adjust' ? data.qty != 0 : data.qty > 0) &&
+             isValidOptionalNullableString(data, 'devoteeId', 1, 64) &&
+             validString(data.byUid, 1, 64) &&
+             data.byUid == request.auth.uid &&
+             validString(data.note, 0, 500) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidIssue(data) {
+      return hasRequiredFields(['centreId', 'devoteeId', 'bookId', 'qtyIssued', 'qtyReturned', 'qtySold', 'status', 'createdAt']) &&
+             hasOnlyAllowedFields(['centreId', 'devoteeId', 'bookId', 'qtyIssued', 'qtyReturned', 'qtySold', 'status', 'createdAt']) &&
+             validString(data.centreId, 1, 64) &&
+             validString(data.devoteeId, 1, 64) &&
+             validString(data.bookId, 1, 64) &&
+             isPosInt(data.qtyIssued, 100000) &&
+             isNonNegInt(data.qtyReturned, 100000) &&
+             isNonNegInt(data.qtySold, 100000) &&
+             (data.qtyReturned + data.qtySold) <= data.qtyIssued &&
+             data.status in ['open', 'closed'] &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidEntry(data) {
+      return hasRequiredFields(['centreId', 'devoteeId', 'devoteeName', 'bookId', 'category', 'qty', 'books', 'location', 'dateKey', 'createdAt', 'editedByAdmin', 'status']) &&
+             hasOnlyAllowedFields(['centreId', 'devoteeId', 'devoteeName', 'bookId', 'category', 'qty', 'books', 'location', 'dateKey', 'createdAt', 'editedByAdmin', 'status', 'rejectReason']) &&
+             validString(data.centreId, 1, 64) &&
+             validString(data.devoteeId, 1, 64) &&
+             validString(data.devoteeName, 1, 100) &&
+             validString(data.bookId, 1, 64) &&
+             data.category in ['mahaBig', 'big', 'medium', 'small'] &&
+             isPosInt(data.qty, 10000) &&
+             isPosInt(data.books, 100000) &&
+             validString(data.location, 0, 200) &&
+             isValidDateKey(data.dateKey) &&
+             data.createdAt is timestamp &&
+             data.editedByAdmin is bool &&
+             data.status in ['valid', 'rejected'] &&
+             isValidOptionalNullableString(data, 'rejectReason', 0, 500);
+    }
+
+    function isValidDailyStats(data) {
+      return hasRequiredFields(['centreId', 'devoteeId', 'devoteeName', 'dateKey', 'books', 'sb', 'kb', 'bg', 'maha', 'big', 'medium', 'small']) &&
+             hasOnlyAllowedFields(['centreId', 'devoteeId', 'devoteeName', 'dateKey', 'books', 'sb', 'kb', 'bg', 'maha', 'big', 'medium', 'small']) &&
+             validString(data.centreId, 1, 64) &&
+             validString(data.devoteeId, 1, 64) &&
+             validString(data.devoteeName, 1, 100) &&
+             isValidDateKey(data.dateKey) &&
+             isNonNegInt(data.books, 1000000) &&
+             isNonNegInt(data.sb, 1000000) &&
+             isNonNegInt(data.kb, 1000000) &&
+             isNonNegInt(data.bg, 1000000) &&
+             isNonNegInt(data.maha, 1000000) &&
+             isNonNegInt(data.big, 1000000) &&
+             isNonNegInt(data.medium, 1000000) &&
+             isNonNegInt(data.small, 1000000);
+    }
+
+    function isValidAnnouncement(data) {
+      return hasRequiredFields(['centreId', 'title', 'body', 'createdAt']) &&
+             hasOnlyAllowedFields(['centreId', 'title', 'body', 'pinned', 'active', 'byUid', 'byName', 'createdAt', 'updatedAt']) &&
+             validString(data.centreId, 1, 64) &&
+             validString(data.title, 1, 150) &&
+             validString(data.body, 1, 2000) &&
+             (!('pinned' in data) || data.pinned is bool) &&
+             (!('active' in data) || data.active is bool) &&
+             isValidOptionalNullableString(data, 'byUid', 1, 64) &&
+             isValidOptionalNullableString(data, 'byName', 1, 100) &&
+             data.createdAt is timestamp &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidMarathon(data) {
+      return hasRequiredFields(['centreId', 'name', 'startDate', 'endDate', 'createdAt']) &&
+             hasOnlyAllowedFields(['centreId', 'name', 'description', 'startDate', 'endDate', 'targetBooks', 'active', 'createdAt', 'updatedAt']) &&
+             validString(data.centreId, 1, 64) &&
+             validString(data.name, 1, 150) &&
+             isValidOptionalNullableString(data, 'description', 0, 1000) &&
+             data.startDate is timestamp &&
+             data.endDate is timestamp &&
+             data.endDate >= data.startDate &&
+             (!('targetBooks' in data) || isNonNegInt(data.targetBooks, 10000000)) &&
+             (!('active' in data) || data.active is bool) &&
+             data.createdAt is timestamp &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidAuditLog(data) {
+      return hasRequiredFields(['centreId', 'action', 'byUid', 'createdAt']) &&
+             hasOnlyAllowedFields(['centreId', 'action', 'byUid', 'byName', 'targetCollection', 'targetId', 'details', 'createdAt']) &&
+             validString(data.centreId, 1, 64) &&
+             validString(data.action, 1, 100) &&
+             validString(data.byUid, 1, 64) &&
+             data.byUid == request.auth.uid &&
+             isValidOptionalNullableString(data, 'byName', 1, 100) &&
+             isValidOptionalNullableString(data, 'targetCollection', 1, 64) &&
+             isValidOptionalNullableString(data, 'targetId', 1, 64) &&
+             isValidOptionalNullableString(data, 'details', 0, 1000) &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /centres/{centreId} {
+      // Authenticated users can query/read centres to join by code or view their own centre.
+      allow read: if isAuthenticated();
+
+      // Only an authenticated user without an existing profile can create a new centre,
+      // provided they create their own admin profile for that centre in the same batch.
+      allow create: if isAuthenticated() &&
+                       isValidCentre(request.resource.data) &&
+                       !exists(callerUserPath()) &&
+                       existsAfter(callerUserPath()) &&
+                       getAfter(callerUserPath()).data.centreId == centreId &&
+                       getAfter(callerUserPath()).data.role == 'admin';
+
+      allow update: if isSameCentreAdmin(centreId) &&
+                       isValidCentre(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['createdAt']);
+
+      allow delete: if false;
+    }
+
+    match /users/{uid} {
+      // Users can read their own profile (e.g. during bootstrap or if deactivated),
+      // and active centre members can read profiles within their same centre.
+      allow read: if isOwner(uid) ||
+                     isSameCentreActiveUser(resource.data.centreId);
+
+      // Initial signup: user creates their own profile as 'devotee' for an existing centre,
+      // OR as 'admin' ONLY when creating a new centre in the same batch.
+      allow create: if isOwner(uid) &&
+                       isValidUser(request.resource.data) &&
+                       request.resource.data.active == true &&
+                       (
+                         (request.resource.data.role == 'devotee' &&
+                          exists(/databases/$(database)/documents/centres/$(request.resource.data.centreId))) ||
+                         (request.resource.data.role == 'admin' &&
+                          !exists(/databases/$(database)/documents/centres/$(request.resource.data.centreId)) &&
+                          existsAfter(/databases/$(database)/documents/centres/$(request.resource.data.centreId)))
+                       );
+
+      // Users can update ONLY their own name and photoUrl.
+      // Same-centre admins can update role, active, teamId (and profile fields) within their centre.
+      allow update: if isValidUser(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['centreId', 'createdAt']) &&
+                       (
+                         (isOwner(uid) &&
+                          isActiveUser() &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'photoUrl'])) ||
+                         isSameCentreAdmin(resource.data.centreId)
+                       );
+
+      allow delete: if false;
+    }
+
+    match /catalog/{bookId} {
+      allow read: if isSameCentreActiveUser(resource.data.centreId);
+
+      allow create: if isSameCentreAdmin(request.resource.data.centreId) &&
+                       isValidCatalog(request.resource.data);
+
+      allow update: if isSameCentreAdmin(resource.data.centreId) &&
+                       isValidCatalog(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['centreId']);
+
+      allow delete: if isSameCentreAdmin(resource.data.centreId);
+    }
+
+    match /stock/{bookId} {
+      allow read: if isSameCentreAdmin(resource.data.centreId);
+
+      allow create: if isSameCentreAdmin(request.resource.data.centreId) &&
+                       isValidStock(request.resource.data);
+
+      allow update: if isSameCentreAdmin(resource.data.centreId) &&
+                       isValidStock(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['centreId']);
+
+      allow delete: if isSameCentreAdmin(resource.data.centreId);
+    }
+
+    match /stockMovements/{id} {
+      allow read: if isSameCentreAdmin(resource.data.centreId);
+
+      allow create: if isSameCentreAdmin(request.resource.data.centreId) &&
+                       isValidStockMovement(request.resource.data);
+
+      allow update, delete: if false;
+    }
+
+    match /issues/{id} {
+      allow read: if isSameCentreAdmin(resource.data.centreId) ||
+                     (isSameCentreTeamLeader(resource.data.centreId) &&
+                      isSameTeamAsDevotee(resource.data.devoteeId));
+
+      allow create: if isSameCentreAdmin(request.resource.data.centreId) &&
+                       isValidIssue(request.resource.data);
+
+      allow update: if isSameCentreAdmin(resource.data.centreId) &&
+                       isValidIssue(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['centreId', 'devoteeId', 'bookId', 'createdAt']);
+
+      allow delete: if isSameCentreAdmin(resource.data.centreId);
+    }
+
+    match /entries/{id} {
+      allow read: if isSameCentreAdmin(resource.data.centreId) ||
+                     (isSameCentreActiveUser(resource.data.centreId) &&
+                      resource.data.devoteeId == request.auth.uid) ||
+                     (isSameCentreTeamLeader(resource.data.centreId) &&
+                      isSameTeamAsDevotee(resource.data.devoteeId));
+
+      allow create: if isValidEntry(request.resource.data) &&
+                       (
+                         (isSameCentreActiveUser(request.resource.data.centreId) &&
+                          request.resource.data.devoteeId == request.auth.uid &&
+                          request.resource.data.status == 'valid' &&
+                          request.resource.data.editedByAdmin == false) ||
+                         isSameCentreAdmin(request.resource.data.centreId)
+                       );
+
+      allow update: if isSameCentreAdmin(resource.data.centreId) &&
+                       isValidEntry(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['centreId', 'devoteeId', 'createdAt']);
+
+      allow delete: if isSameCentreAdmin(resource.data.centreId);
+    }
+
+    match /dailyStats/{docId} {
+      allow read: if isSameCentreActiveUser(resource.data.centreId);
+
+      allow create: if isValidDailyStats(request.resource.data) &&
+                       (
+                         (isSameCentreActiveUser(request.resource.data.centreId) &&
+                          request.resource.data.devoteeId == request.auth.uid &&
+                          docId == request.resource.data.dateKey + '_' + request.auth.uid) ||
+                         isSameCentreAdmin(request.resource.data.centreId)
+                       );
+
+      allow update: if isValidDailyStats(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['centreId', 'devoteeId', 'dateKey']) &&
+                       (
+                         (isSameCentreActiveUser(resource.data.centreId) &&
+                          resource.data.devoteeId == request.auth.uid &&
+                          docId == resource.data.dateKey + '_' + request.auth.uid) ||
+                         isSameCentreAdmin(resource.data.centreId)
+                       );
+
+      allow delete: if isSameCentreAdmin(resource.data.centreId);
+    }
+
+    match /announcements/{id} {
+      allow read: if isSameCentreActiveUser(resource.data.centreId);
+
+      allow create: if isSameCentreAdmin(request.resource.data.centreId) &&
+                       isValidAnnouncement(request.resource.data);
+
+      allow update: if isSameCentreAdmin(resource.data.centreId) &&
+                       isValidAnnouncement(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['centreId', 'createdAt']);
+
+      allow delete: if isSameCentreAdmin(resource.data.centreId);
+    }
+
+    match /marathons/{id} {
+      allow read: if isSameCentreActiveUser(resource.data.centreId);
+
+      allow create: if isSameCentreAdmin(request.resource.data.centreId) &&
+                       isValidMarathon(request.resource.data);
+
+      allow update: if isSameCentreAdmin(resource.data.centreId) &&
+                       isValidMarathon(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['centreId', 'createdAt']);
+
+      allow delete: if isSameCentreAdmin(resource.data.centreId);
+    }
+
+    match /auditLogs/{id} {
+      allow read: if isSameCentreActiveUser(resource.data.centreId);
+
+      allow create: if isSameCentreAdmin(request.resource.data.centreId) &&
+                       isValidAuditLog(request.resource.data);
+
+      allow update, delete: if false;
+    }
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

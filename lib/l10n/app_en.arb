@@ -1,0 +1,406 @@
+{
+  "@@locale": "en",
+  "appTitle": "Book Distribution",
+  "appSubtitle": "ISKCON Temple Sankirtan Seva",
+  "greeting": "Hare Krishna 🙏, {name}",
+  "@greeting": {
+    "description": "Devotional greeting with devotee name",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splashTagline": "Serving Srila Prabhupada's Books",
+  "loginTitle": "Welcome to Sankirtan",
+  "loginSubtitle": "Sign in with your mobile number to record book distribution.",
+  "phoneNumberLabel": "Mobile Number",
+  "phoneNumberHint": "98765 43210",
+  "sendOtpButton": "Send OTP",
+  "verifyOtpButton": "Verify OTP",
+  "otpPrompt": "Enter the 6-digit OTP sent to {phone}",
+  "@otpPrompt": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "resendOtpIn": "Resend OTP in {seconds}s",
+  "@resendOtpIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "resendOtpButton": "Resend OTP",
+  "changePhoneButton": "Change mobile number",
+  "authErrorInvalidPhone": "Please enter a valid 10-digit mobile number.",
+  "authErrorInvalidOtp": "The 6-digit OTP does not match. Please try again.",
+  "authErrorTooManyRequests": "Too many attempts. Please wait a little and try again.",
+  "authErrorNetwork": "No internet connection. Please check your network and try again.",
+  "authErrorSessionExpired": "OTP expired. Please request a new OTP.",
+  "authErrorFirebaseSetup": "Firebase is not configured yet. Run flutterfire configure to enable phone sign-in.",
+  "authErrorUnknown": "Could not sign in right now. Please try again.",
+  "profileSetupTitle": "Your Profile",
+  "profileSetupSubtitle": "Tell us your name and connect with your temple centre.",
+  "fullNameLabel": "Full Name",
+  "fullNameHint": "Enter your name",
+  "photoOptionalLabel": "Add Photo (Optional)",
+  "changePhotoLabel": "Change Photo",
+  "joinCentreOption": "Join an existing centre",
+  "createCentreOption": "Create a new centre",
+  "centreCodeLabel": "Centre Code (6 characters)",
+  "centreCodeHint": "e.g. HARE12",
+  "centreNameLabel": "Centre Name",
+  "centreNameHint": "Enter temple or centre name",
+  "completeSetupButton": "Continue",
+  "errorNameRequired": "Please enter your full name.",
+  "errorCentreCodeInvalid": "Please enter a valid 6-character centre code.",
+  "errorCentreNotFound": "No centre found with this code. Please check and try again.",
+  "errorCentreNameRequired": "Please enter a centre name.",
+  "errorGeneric": "Something went wrong. Please try again.",
+  "homeTitle": "Sankirtan Home",
+  "homeReadyTitle": "Foundation Ready",
+  "homeReadySubtitle": "Theme, Hindi/English localization, book counting rules, and navigation are configured.",
+  "roleHomePlaceholder": "Signed in as {role}. Your screens will appear here.",
+  "@roleHomePlaceholder": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTitle": "Settings",
+  "languageSectionTitle": "Language",
+  "languageHindi": "हिन्दी (Hindi)",
+  "languageEnglish": "English",
+  "editProfileSectionTitle": "Profile",
+  "saveProfileButton": "Save Profile",
+  "profileSavedMessage": "Profile updated.",
+  "logoutButton": "Log Out",
+  "logoutConfirmTitle": "Log Out?",
+  "logoutConfirmMessage": "You will need to verify your mobile number again to sign back in.",
+  "cancelButton": "Cancel",
+  "retryButton": "Try Again",
+  "loadingMessage": "Loading...",
+  "emptyTitle": "Nothing here yet",
+  "roleDevotee": "Devotee",
+  "roleTeamLeader": "Team Leader",
+  "roleAdmin": "Admin",
+  "loadCatalogButton": "Load catalog",
+  "catalogLoadedMessage": "Book catalog loaded ({count} titles).",
+  "@catalogLoadedMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "loadDemoDataButton": "Load DEMO data",
+  "demoDataLoadedMessage": "DEMO data loaded.",
+  "stockTabTitle": "Stock",
+  "issueReturnTabTitle": "Issue / Return",
+  "teamIssuesTabTitle": "Team Issues",
+  "allCategories": "All",
+  "categoryMahaBig": "Maha Big",
+  "categoryBig": "Big",
+  "categoryMedium": "Medium",
+  "categorySmall": "Small",
+  "languageAll": "All",
+  "languageHiShort": "Hindi",
+  "languageEnShort": "English",
+  "searchBooksHint": "Search books...",
+  "searchDevoteeHint": "Search devotee...",
+  "totalLabel": "Total",
+  "issuedLabel": "Issued",
+  "availableLabel": "Available",
+  "lowBadge": "Low",
+  "stockAayaButton": "Stock aaya",
+  "adjustStockButton": "Adjust",
+  "receiveStockTitle": "Receive Stock (Stock aaya)",
+  "adjustStockTitle": "Adjust Stock",
+  "selectBookLabel": "Select Book",
+  "quantityLabel": "Quantity",
+  "noteOptionalLabel": "Note (optional)",
+  "reasonRequiredLabel": "Reason (required)",
+  "errorReasonRequired": "Please enter a reason for adjustment.",
+  "errorQuantityPositive": "Quantity must be greater than 0.",
+  "errorInsufficientStock": "Not enough available stock.",
+  "confirmActionTitle": "Confirm Action",
+  "confirmButton": "Confirm",
+  "stockReceivedMessage": "Stock received",
+  "stockAdjustedMessage": "Stock adjusted",
+  "undoButton": "Undo",
+  "stockUndoneMessage": "Last stock receive undone",
+  "movementHistoryTitle": "Movement History",
+  "noMovementsMessage": "No stock movements recorded yet.",
+  "noBooksFoundMessage": "No books match your filters. Ask an admin to load the catalog.",
+  "issueBooksLabel": "Issue",
+  "returnBooksLabel": "Return",
+  "selectDevoteeLabel": "Select Devotee",
+  "addBooksLabel": "Add Books",
+  "reviewAndConfirmButton": "Review & Confirm",
+  "issueSuccessMessage": "Books issued successfully",
+  "returnSuccessMessage": "Return & sale recorded",
+  "noOpenIssuesMessage": "No open issues for this devotee.",
+  "returnedLabel": "Returned",
+  "soldLabel": "Sold",
+  "remainingDiffLabel": "Remaining: {diff}",
+  "@remainingDiffLabel": {
+    "placeholders": {
+      "diff": {
+        "type": "int"
+      }
+    }
+  },
+  "matchedLabel": "Matched",
+  "hisaabMismatchWarning": "Hisaab mismatch: {sold} sold vs {logged} logged entries.",
+  "@hisaabMismatchWarning": {
+    "placeholders": {
+      "sold": {
+        "type": "int"
+      },
+      "logged": {
+        "type": "int"
+      }
+    }
+  },
+  "noTeamIssuesMessage": "No open issues in your team.",
+  "movementTypeReceive": "Receive",
+  "movementTypeIssue": "Issue",
+  "movementTypeReturn": "Return",
+  "movementTypeAdjust": "Adjust",
+  "todayLabel": "Today",
+  "thisWeekLabel": "This Week",
+  "marathonTotalLabel": "Marathon Total",
+  "dailyTargetProgress": "{done} / {target} books",
+  "@dailyTargetProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "myBooksTitle": "My Books",
+  "issuedToMeLabel": "Issued to me",
+  "soldByMeLabel": "Sold",
+  "balanceWithMeLabel": "Balance with me",
+  "rankChipLabel": "Your rank today: {rank}",
+  "@rankChipLabel": {
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      }
+    }
+  },
+  "rankUnrankedLabel": "Your rank today: —",
+  "addEntryFab": "Add entry",
+  "myEntriesTitle": "My Entries",
+  "chooseCategoryTitle": "Choose Category",
+  "chooseBookTitle": "Choose Book",
+  "enterQtyLocationTitle": "Quantity & Location",
+  "locationOptionalLabel": "Location (optional)",
+  "locationHint": "e.g. Gate, Market, Metro",
+  "addToListButton": "Add to list",
+  "saveAllButton": "Confirm & Save ({count})",
+  "@saveAllButton": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cartItemsTitle": "Books to save",
+  "countsAsBooks": "Counts as {count} books",
+  "@countsAsBooks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countsAsOneBook": "Counts as 1 book",
+  "thankYouTitle": "Hare Krishna 🙏",
+  "thankYouSubtitle": "Your seva has been recorded.",
+  "syncPendingLabel": "Sync pending",
+  "editEntryTitle": "Edit Entry",
+  "deleteEntryTitle": "Delete Entry?",
+  "deleteEntryMessage": "This will remove the entry and update today's count.",
+  "deleteButton": "Delete",
+  "editButton": "Edit",
+  "rejectedBadge": "Rejected",
+  "rejectedReasonPrefix": "Reason: {reason}",
+  "@rejectedReasonPrefix": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "noEntriesMessage": "No entries recorded yet.",
+  "leaderboardComingSoon": "Live leaderboard will appear here.",
+  "leaderboardTitle": "Leaderboard",
+  "periodToday": "Today",
+  "periodThisWeek": "This Week",
+  "periodMarathon": "Marathon",
+  "scopeDevotees": "Devotees",
+  "scopeTeams": "Teams",
+  "noActiveMarathonMessage": "No active marathon right now.",
+  "allDevoteesHeader": "All Devotees ({count})",
+  "@allDevoteesHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allTeamsHeader": "All Teams ({count})",
+  "@allTeamsHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "myRankLabel": "My Rank",
+  "sevaPricelessFooter": "Every devotee's seva is priceless.",
+  "noTeamsConfiguredMessage": "No teams configured yet.",
+  "breakdownTitle": "Book Breakdown",
+  "sbShortLabel": "SB",
+  "kbShortLabel": "KB",
+  "bgShortLabel": "BG",
+  "reportsTabTitle": "Reports",
+  "reportDateLabel": "Report Date",
+  "dailyCategoryReportButton": "Daily Category Report",
+  "devoteeWiseReportButton": "Devotee-wise Report",
+  "reportPreviewTitle": "Report Preview",
+  "copyButton": "Copy",
+  "copiedMessage": "Copied to clipboard",
+  "shareWhatsAppButton": "Share on WhatsApp",
+  "monthlySummaryTitle": "Monthly Summary",
+  "openLeaderboardButton": "Open Leaderboard",
+  "csvExportTitle": "Export as CSV",
+  "shareCsvButton": "Share as CSV",
+  "dateRangeLabel": "{start} to {end}",
+  "@dateRangeLabel": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "devoteesTabTitle": "Devotees",
+  "createTodaysReportButton": "Aaj ki report banao",
+  "activeDevoteesCountLabel": "Active Devotees",
+  "top3Title": "Top 3 Today",
+  "alertsTitle": "Alerts",
+  "noAlertsMessage": "No alerts right now.",
+  "lowStockAlert": "Low stock: {book} ({available} left)",
+  "@lowStockAlert": {
+    "placeholders": {
+      "book": {
+        "type": "String"
+      },
+      "available": {
+        "type": "int"
+      }
+    }
+  },
+  "largeEntryAlert": "Large entry: {name} logged {books} books",
+  "@largeEntryAlert": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "books": {
+        "type": "int"
+      }
+    }
+  },
+  "openIssueAlert": "Open issue: {name} ({qty} pending)",
+  "@openIssueAlert": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteDevoteesTitle": "Invite Devotees",
+  "shareInviteButton": "Share Invite",
+  "inviteMessageTemplate": "Join {appName} with code {code}",
+  "@inviteMessageTemplate": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "activeBadge": "Active",
+  "inactiveBadge": "Inactive",
+  "teamsSectionTitle": "Teams",
+  "createTeamButton": "Create Team",
+  "teamNameLabel": "Team Name",
+  "assignTeamLabel": "Assign Team",
+  "noTeamLabel": "No Team",
+  "personalTargetLabel": "Personal Daily Target",
+  "changeRoleLabel": "Role",
+  "deactivateButton": "Deactivate",
+  "reactivateButton": "Reactivate",
+  "lastAdminError": "At least one active admin is required.",
+  "allTimeLabel": "All-Time",
+  "entryReviewTitle": "Entry Review",
+  "rejectButton": "Reject",
+  "rejectReasonLabel": "Rejection Reason",
+  "editedByAdminBadge": "Edited by admin",
+  "adminSettingsTitle": "Centre Settings",
+  "defaultDailyTargetLabel": "Default Daily Target",
+  "lowStockDefaultLabel": "Low-stock Threshold",
+  "largeEntryThresholdLabel": "Large-entry Alert Threshold",
+  "saveSettingsButton": "Save Settings",
+  "settingsSavedMessage": "Settings saved.",
+  "inboxTitle": "Inbox",
+  "noAnnouncementsMessage": "No announcements yet.",
+  "newAnnouncementTitle": "New Announcement",
+  "announcementTitleLabel": "Title",
+  "announcementMessageLabel": "Message",
+  "audienceAll": "Everyone",
+  "audienceTeam": "Team",
+  "audienceSelected": "Selected Devotees",
+  "sendAnnouncementButton": "Send Announcement",
+  "announcementSentMessage": "Announcement sent",
+  "eveningReminderLabel": "Evening devotee reminder (8 PM)",
+  "morningReminderLabel": "Morning admin report reminder (8 AM)",
+  "marathonTitle": "Marathon",
+  "createMarathonButton": "Create Marathon",
+  "marathonNameLabel": "Marathon Name",
+  "centreTargetOptionalLabel": "Centre Target (optional)",
+  "perDevoteeTargetOptionalLabel": "Per-devotee Target (optional)",
+  "daysRemainingLabel": "{days} days left",
+  "@daysRemainingLabel": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "marathonCompleteTitle": "Marathon Complete",
+  "shareSummaryButton": "Share Summary",
+  "completeMarathonButton": "End Marathon",
+  "milestonesTitle": "Milestones",
+  "errorInternetRequired": "Internet required. Please connect to the network and try again.",
+  "errorPermissionDenied": "You do not have permission for this action."
+}

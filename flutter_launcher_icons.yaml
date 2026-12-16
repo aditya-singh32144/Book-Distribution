@@ -1,0 +1,10 @@
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/logo.png"
+  min_sdk_android: 21
+  remove_alpha_ios: true
+  adaptive_icon_background: "#FFF3E3"
+  adaptive_icon_foreground: "assets/logo.png"
+  adaptive_icon_foreground_inset: 18
+

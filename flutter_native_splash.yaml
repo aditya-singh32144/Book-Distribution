@@ -1,0 +1,10 @@
+flutter_native_splash:
+  color: "#FFF3E3"
+  image: "assets/logo.png"
+  android_12:
+    color: "#FFF3E3"
+    image: "assets/logo.png"
+  android: true
+  ios: true
+  fullscreen: false
+

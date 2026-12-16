@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "171711758883",
+    "project_id": "book-distribution-f7765",
+    "storage_bucket": "book-distribution-f7765.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:171711758883:android:0d6974005edd2489b4e796",
+        "android_client_info": {
+          "package_name": "book.distribution"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCB9yTvwE2kuPR2cwe4O9NQ1af0NFJZZNE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
